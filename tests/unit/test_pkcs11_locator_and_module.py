@@ -213,7 +213,43 @@ class TestPkcs11Module:
         module, _ = make_module([path], CountingLoader(failing={path}))
         with pytest.raises(DriverLoadError, match="architecture") as exc, module.exclusive():
             pass
+        assert path in exc.value.message
         assert "incompatible architecture" in exc.value.details["errors"][path]  # type: ignore[index]
+
+    def test_macos_arch_mismatch_reports_driver_path_and_arches(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr("sigil.infrastructure.pkcs11.module.platform.machine", lambda: "arm64")
+        path = "/usr/local/lib/libcastle.1.0.0.dylib"
+
+        def fail_arch(p: str) -> Any:
+            raise OSError(
+                f"dlopen({p}, 0x0006): tried: '{p}' (mach-o file, but is an "
+                "incompatible architecture (have 'x86_64', need 'arm64e' or 'arm64'))"
+            )
+
+        fs = FakeFs({path})
+        module = Pkcs11Module(ModuleLocator(system="Darwin", fs=fs), loader=fail_arch)
+        with pytest.raises(DriverLoadError) as exc, module.exclusive():
+            pass
+        msg = exc.value.message
+        assert path in msg
+        assert "driver is x86_64" in msg
+        assert "agent is arm64" in msg
+        assert "x86_64 build" in msg
+
+    def test_multiple_unloadable_drivers_lists_all_paths(self) -> None:
+        p1, p2 = "/usr/lib/libcastle.so.1.0.0", "/usr/lib/opensc-pkcs11.so"
+
+        def fail_other(p: str) -> Any:
+            raise OSError(f"cannot open {p}: missing dependency")
+
+        fs = FakeFs({p1, p2})
+        module = Pkcs11Module(ModuleLocator(system="Linux", fs=fs), loader=fail_other)
+        with pytest.raises(DriverLoadError) as exc, module.exclusive():
+            pass
+        assert p1 in exc.value.message
+        assert p2 in exc.value.message
 
     def test_driver_installed_while_running_is_picked_up(self) -> None:
         loader = CountingLoader()

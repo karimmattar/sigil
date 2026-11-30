@@ -149,10 +149,13 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1   # Windows → dis
 ```
 
 `.github/workflows/ci.yml` runs lint, type-check and tests on Windows/macOS/Linux (Python 3.11 and
-3.13, SoftHSM integration on macOS/Linux) and builds all three apps on every push. Pushing a
-version tag (`v1.0.0`) also publishes them as a GitHub Release — see
+3.13, SoftHSM integration on macOS/Linux) and builds all four apps on every push
+(`sigil-windows-x64.exe`, `Sigil-macos-arm64.zip`, `Sigil-macos-x86_64.zip`, `sigil-linux-x64.tar.gz`).
+Pushing a version tag (`v1.0.0`) also publishes them as a GitHub Release — see
 **[docs/RELEASING.md](docs/RELEASING.md)** for the release steps, the fruit codenames and the
-repository rules. The macOS build is Apple Silicon; build Intel Macs on an Intel machine.
+repository rules. On Apple Silicon Macs, use `Sigil-macos-arm64.zip` for native ARM drivers
+(e.g. Homebrew OpenSC) or `Sigil-macos-x86_64.zip` (via Rosetta 2) for Intel-only vendor drivers
+such as `libcastle.1.0.0.dylib`.
 Binaries are not code-signed/notarised yet — macOS Gatekeeper and Windows SmartScreen will warn
 until they are.
 
@@ -161,7 +164,7 @@ until they are.
 | Symptom | Likely cause / fix |
 |---|---|
 | health `status: degraded`, `DRIVER_NOT_FOUND` | Token driver not installed, or in a non-standard place → set `pkcs11_module`. |
-| `DRIVER_LOAD_FAILED` "architecture" | 32/64-bit or Intel/ARM mismatch between driver and agent. |
+| `DRIVER_LOAD_FAILED` "architecture" | 32/64-bit or Intel/ARM mismatch between driver and agent. On Apple Silicon with an Intel-only driver (e.g. `libcastle.1.0.0.dylib`), use `Sigil-macos-x86_64.zip` (Rosetta 2) or install an `arm64` driver. |
 | `TOKEN_NOT_FOUND` | Token unplugged, or blank (uninitialised) token. Re-insert, check `diagnose`. |
 | `ORIGIN_NOT_ALLOWED` (403) | Add your web system's exact origin to `allowed_origins`. |
 | `PIN_INCORRECT` with `final_try: true` | One attempt left — stop and verify the PIN before retrying. |
