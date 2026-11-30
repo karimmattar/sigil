@@ -48,6 +48,7 @@ appears in `sigil version`, `/api/v1/health`, the tray menu and the release titl
    `__version__`, and publishes **Sigil v1.1.0 — Banana** on the Releases page with:
    - `sigil-windows-x64.exe`
    - `Sigil-macos-arm64.zip`
+   - `Sigil-macos-x86_64.zip`
    - `sigil-linux-x64.tar.gz`
    - `SHA256SUMS.txt`
 

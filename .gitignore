@@ -4,6 +4,8 @@ __pycache__/
 *.egg-info/
 .venv/
 venv/
+.venv-x86
+venv-x86
 
 # Tooling
 .pytest_cache/
@@ -21,3 +23,7 @@ dist/
 .DS_Store
 .idea/
 .vscode/
+
+# test data
+signed.pdf
+test.pdf

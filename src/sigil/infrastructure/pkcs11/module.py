@@ -17,6 +17,8 @@ Why this class exists:
 from __future__ import annotations
 
 import logging
+import platform
+import re
 import threading
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -37,6 +39,54 @@ logger = logging.getLogger(__name__)
 LibraryLoader = Callable[[str], Any]
 
 _STATUS_LOCK_TIMEOUT = 2.0  # health checks must answer quickly even while a signature runs
+
+_MACOS_ARCH_RE = re.compile(r"incompatible architecture \(have '([^']+)', need '([^']+)'")
+
+
+def _summarize_load_error(path: str, raw_error: str, agent_arch: str) -> tuple[str, str | None]:
+    """Return a concise summary for one failed driver and, if known, the driver's arch."""
+    match = _MACOS_ARCH_RE.search(raw_error)
+    if match:
+        driver_arch = match.group(1)
+        expected_arch = agent_arch or match.group(2)
+        return (
+            f"{path}: architecture mismatch (driver is {driver_arch}, agent is {expected_arch})",
+            driver_arch,
+        )
+    lower = raw_error.lower()
+    if any(
+        hint in lower
+        for hint in (
+            "incompatible architecture",
+            "wrong elf class",
+            "not a valid win32 application",
+        )
+    ):
+        arch_note = f" (agent is {agent_arch})" if agent_arch else ""
+        return f"{path}: incompatible architecture{arch_note}", None
+    first_line = raw_error.splitlines()[0].strip() if raw_error else "unknown error"
+    return f"{path}: {first_line}", None
+
+
+def _format_load_failure(errors: dict[str, str], agent_arch: str) -> str:
+    """Build a clear, actionable DRIVER_LOAD_FAILED message from per-candidate errors."""
+    summaries = [_summarize_load_error(path, err, agent_arch) for path, err in errors.items()]
+    if len(summaries) == 1:
+        summary, driver_arch = summaries[0]
+        if driver_arch and agent_arch:
+            return (
+                f"Could not load token driver {summary}. "
+                f"Use the {driver_arch} build of Sigil or install an {agent_arch} driver."
+            )
+        return (
+            f"Could not load token driver {summary}. Make sure it matches this "
+            "agent's architecture (64/32-bit, Intel/ARM) and is installed correctly."
+        )
+    joined = "; ".join(summary for summary, _ in summaries)
+    return (
+        f"Found token drivers but none could be loaded ({joined}). Make sure a driver "
+        "matches this agent's architecture (64/32-bit, Intel/ARM) and is installed correctly."
+    )
 
 
 def _default_loader(path: str) -> Any:
@@ -159,7 +209,6 @@ class Pkcs11Module:
             return lib
 
         raise DriverLoadError(
-            "A token driver was found but could not be loaded. Make sure it matches this "
-            "agent's architecture (64/32-bit, Intel/ARM) and is installed correctly.",
+            _format_load_failure(errors, platform.machine()),
             details={"errors": errors},
         )

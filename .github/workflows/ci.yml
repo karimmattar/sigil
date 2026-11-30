@@ -49,14 +49,26 @@ jobs:
         run: pytest --cov --cov-report=term --cov-report=xml
 
   build:
-    name: Build (${{ matrix.os }})
+    name: Build (${{ matrix.label }})
     needs: test
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        # ubuntu-22.04: older glibc so the binary also runs on older distributions.
-        os: [ubuntu-22.04, windows-latest, macos-latest]
+        include:
+          # ubuntu-22.04: older glibc so the binary also runs on older distributions.
+          - os: ubuntu-22.04
+            label: linux-x64
+            artifact: sigil-linux-x64.tar.gz
+          - os: windows-latest
+            label: windows-x64
+            artifact: sigil-windows-x64.exe
+          - os: macos-latest
+            label: macos-arm64
+            artifact: Sigil-macos-arm64.zip
+          - os: macos-15-intel
+            label: macos-x86_64
+            artifact: Sigil-macos-x86_64.zip
     steps:
       - uses: actions/checkout@v7
 
@@ -89,15 +101,15 @@ jobs:
         run: |
           mkdir -p release
           case "$RUNNER_OS" in
-            Windows) cp dist/sigil.exe release/sigil-windows-x64.exe ;;
-            macOS)   ditto -c -k --keepParent "dist/Sigil.app" release/Sigil-macos-arm64.zip ;;
-            *)       tar -C dist -czf release/sigil-linux-x64.tar.gz sigil ;;  # keeps +x
+            Windows) cp dist/sigil.exe "release/${{ matrix.artifact }}" ;;
+            macOS)   ditto -c -k --keepParent "dist/Sigil.app" "release/${{ matrix.artifact }}" ;;
+            *)       tar -C dist -czf "release/${{ matrix.artifact }}" sigil ;;  # keeps +x
           esac
           ls -l release
 
       - uses: actions/upload-artifact@v7
         with:
-          name: sigil-${{ runner.os }}
+          name: sigil-${{ matrix.label }}
           path: release/*
           if-no-files-found: error
 
