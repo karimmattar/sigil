@@ -24,7 +24,7 @@ dependencies = [
     "pydantic>=2.7",
     "pyHanko[pkcs11]>=0.38",
     "pyhanko-certvalidator>=0.33",
-    "asn1crypto>=1.5",
+    "asn1crypto>=1.5.1",
     # cryptography >=49 dropped x86_64/universal2 macOS wheels; 48.0.1 is the last with them.
     "cryptography<49; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
