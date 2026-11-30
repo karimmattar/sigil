@@ -5,6 +5,18 @@ fruit codename (see [docs/RELEASING.md](docs/RELEASING.md)).
 
 ## Unreleased
 
+## 1.0.1 "Apricot" — 2026-11-30
+
+### Added
+- macOS `x86_64` release build (`Sigil-macos-x86_64.zip`) alongside `Sigil-macos-arm64.zip`,
+  allowing Apple Silicon Macs with Intel-only PKCS#11 drivers (e.g. `libcastle.1.0.0.dylib`)
+  to run under Rosetta 2.
+
+### Fixed
+- `DRIVER_LOAD_FAILED` now reports the exact failing driver path(s) and architecture mismatch
+  instead of a generic message.
+- Pinned `cryptography<49` on macOS `x86_64` so installs and CI builds use prebuilt wheels.
+
 ## 1.0.0 "Apricot" — 2026-11-24
 
 First release: a complete rewrite of the original single-file signing script.
