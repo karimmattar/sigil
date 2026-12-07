@@ -13,7 +13,7 @@ See ``docs/ARCHITECTURE.md`` for the full picture.
 
 __all__ = ["CODENAMES", "SERVICE_NAME", "__codename__", "__version__", "display_version"]
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 #: Fruit codename of the current minor version — see docs/RELEASING.md.
 __codename__ = "Apricot"
